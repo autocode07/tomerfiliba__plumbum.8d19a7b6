@@ -617,35 +617,9 @@ class Application(object):
             print(self.USAGE % {"progname": self.PROGNAME, "tailargs": tailargs})
 
         by_groups = {}
-        for si in self._switches_by_func.values():
-            if si.group not in by_groups:
-                by_groups[si.group] = []
-            by_groups[si.group].append(si)
 
         def switchs(by_groups, show_groups):
-            for grp, swinfos in sorted(by_groups.items(), key = lambda item: item[0]):
-                if show_groups:
-                    with (self.COLOR_HEADING + self.COLOR_GROUPS[grp]):
-                        print("%s:" % grp)
-
-                # Print in body color unless empty, otherwise group color, otherwise nothing
-                with self.COLOR_GROUPS_BODY.get(grp, self.COLOR_GROUPS[grp]):
-                    for si in sorted(swinfos, key = lambda si: si.names):
-                        swnames = ", ".join(("-" if len(n) == 1 else "--") + n for n in si.names
-                            if n in self._switches_by_name and self._switches_by_name[n] == si)
-                        if si.argtype:
-                            if isinstance(si.argtype, type):
-                                typename = si.argtype.__name__
-                            else:
-                                typename = str(si.argtype)
-                            argtype = " %s:%s" % (si.argname.upper(), typename)
-                        else:
-                            argtype = ""
-                        prefix = swnames + argtype
-                        yield si, prefix
-
-                if show_groups:
-                    print("")
+            pass
 
         sw_width = max(len(prefix) for si, prefix in switchs(by_groups, False)) + 4
         cols, _ = get_terminal_size()
