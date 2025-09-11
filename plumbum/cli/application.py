@@ -722,4 +722,3 @@ class ColorfulApplication(Application):
                     'Meta-switches':colors.magenta,
                     'Hidden-switches':colors.cyan}
     COLOR_GROUPS_BODY = COLOR_GROUPS
-
