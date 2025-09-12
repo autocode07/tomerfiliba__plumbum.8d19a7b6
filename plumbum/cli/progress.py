@@ -146,7 +146,6 @@ class Progress(ProgressBase):
 
 
     def display(self):
-        disptxt = str(self)
         if self.width == 0 or self.has_output:
             print(disptxt)
         else:
