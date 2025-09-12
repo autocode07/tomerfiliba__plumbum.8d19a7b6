@@ -97,6 +97,7 @@ class ProgressBase(six.ABC):
     @abstractmethod
     def done(self):
         """Is called when the iterator is done."""
+        """TODO: Implement this function"""
         pass
 
     @classmethod
