@@ -138,50 +138,46 @@ class Application(object):
     _unbound_switches = ()
 
     def __init__(self, executable):
-        # Convert the colors to plumbum.colors on the instance (class remains the same)
-        for item in ('COLOR_PROGNAME', 'COLOR_DISCRIPTION', 'COLOR_VERSION',
-                     'COLOR_HEADING', 'COLOR_USAGE', 'COLOR_SUBCOMMANDS'):
-            setattr(self, item, colors(getattr(type(self), item)))
-
-        self.COLOR_GROUPS = defaultdict(lambda: colors())
-        self.COLOR_GROUPS_BODY = defaultdict(lambda: colors())
-        for item in type(self).COLOR_GROUPS:
-            self.COLOR_GROUPS[item] = colors(type(self).COLOR_GROUPS[item])
-        for item in type(self).COLOR_GROUPS_BODY:
-            self.COLOR_GROUPS_BODY[item] = colors(type(self).COLOR_GROUPS_BODY[item])
-
         if self.PROGNAME is None:
             self.PROGNAME = os.path.basename(executable)
-        if self.DESCRIPTION is None:
-            self.DESCRIPTION = getdoc(self)
-
-        self.executable = executable
+    
+        self.parent = None
+        self.nested_command = None
+    
+        # Initialize switch dictionaries
         self._switches_by_name = {}
         self._switches_by_func = {}
         self._switches_by_envar = {}
+    
+        # Initialize subcommands dictionary
         self._subcommands = {}
-
-        for cls in reversed(type(self).mro()):
-            for obj in cls.__dict__.values():
-                if isinstance(obj, Subcommand):
-                    if obj.name.startswith("-"):
-                        raise SubcommandError("Subcommand names cannot start with '-'")
-                    # it's okay for child classes to override subcommands set by their parents
-                    self._subcommands[obj.name] = obj
+    
+        # Collect switches from class methods
+        for name in dir(self.__class__):
+            if name.startswith('_'):
+                continue
+            attr = getattr(self.__class__, name)
+            if hasattr(attr, '_switch_info'):
+                swinfo = attr._switch_info
+            
+                # Skip unbound switches
+                if any(n in self._unbound_switches for n in swinfo.names):
                     continue
-
-                swinfo = getattr(obj, "_switch_info", None)
-                if not swinfo:
-                    continue
-                for name in swinfo.names:
-                    if name in self._unbound_switches:
-                        continue
-                    if name in self._switches_by_name and not self._switches_by_name[name].overridable:
-                        raise SwitchError("Switch %r already defined and is not overridable" % (name,))
-                    self._switches_by_name[name] = swinfo
-                    self._switches_by_func[swinfo.func] = swinfo
-                    if swinfo.envname:
-                        self._switches_by_envar[swinfo.envname] = swinfo
+                
+                self._switches_by_func[swinfo.func] = swinfo
+            
+                for switch_name in swinfo.names:
+                    self._switches_by_name[switch_name] = swinfo
+            
+                if swinfo.envvar:
+                    self._switches_by_envar[swinfo.envvar] = swinfo
+    
+        # Collect subcommands
+        for name in dir(self.__class__):
+            if name.startswith('_subcommand_'):
+                subcommand = getattr(self.__class__, name)
+                if isinstance(subcommand, Subcommand):
+                    self._subcommands[subcommand.name] = subcommand
 
     @property
     def root_app(self):
@@ -722,4 +718,3 @@ class ColorfulApplication(Application):
                     'Meta-switches':colors.magenta,
                     'Hidden-switches':colors.cyan}
     COLOR_GROUPS_BODY = COLOR_GROUPS
-
